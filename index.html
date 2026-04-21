@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIKE Study App</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Georgia', serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: #6a0032;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 12px rgba(0,0,0,.4);
+  }
+  nav .brand {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #ffd700;
+    letter-spacing: 1px;
+    margin-right: auto;
+  }
+  nav button {
+    background: transparent;
+    border: 2px solid #ffd700;
+    color: #ffd700;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: .95rem;
+    font-family: inherit;
+    transition: all .2s;
+  }
+  nav button:hover, nav button.active {
+    background: #ffd700;
+    color: #6a0032;
+  }
+
+  /* SECTIONS */
+  .section { display: none; max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+  .section.active { display: block; }
+
+  h2 {
+    color: #ffd700;
+    font-size: 1.6rem;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #6a0032;
+    padding-bottom: 8px;
+  }
+  h3 { color: #ffd700; margin: 16px 0 8px; }
+
+  /* TEXT BLOCKS */
+  .text-block {
+    background: #16213e;
+    border-left: 4px solid #ffd700;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    border-radius: 0 8px 8px 0;
+    line-height: 1.7;
+  }
+  .text-block .title {
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+  }
+  .text-block .attribution {
+    margin-top: 10px;
+    font-style: italic;
+    color: #aaa;
+    font-size: .9rem;
+  }
+
+  /* FLASHCARD */
+  .flashcard-container {
+    perspective: 1000px;
+    margin: 20px auto;
+    width: 100%;
+    max-width: 520px;
+    height: 300px;
+    cursor: pointer;
+  }
+  .flashcard {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .5s;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .flashcard .front, .flashcard .back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    text-align: center;
+    font-size: 1.15rem;
+    line-height: 1.6;
+  }
+  .flashcard .front {
+    background: linear-gradient(135deg, #6a0032, #8b0040);
+    border: 2px solid #ffd700;
+    color: #fff;
+  }
+  .flashcard .back {
+    background: linear-gradient(135deg, #ffd700, #e6c200);
+    color: #1a1a2e;
+    transform: rotateY(180deg);
+    font-weight: 600;
+  }
+  .card-counter {
+    text-align: center;
+    color: #aaa;
+    margin: 12px 0;
+    font-size: .9rem;
+  }
+  .card-nav {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .card-nav button {
+    background: #6a0032;
+    color: #ffd700;
+    border: 2px solid #ffd700;
+    padding: 10px 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: all .2s;
+  }
+  .card-nav button:hover { background: #ffd700; color: #6a0032; }
+
+  /* DECK SELECT */
+  .deck-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .deck-select button {
+    background: #16213e;
+    color: #ffd700;
+    border: 2px solid #6a0032;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+  }
+  .deck-select button:hover, .deck-select button.active {
+    background: #6a0032;
+    border-color: #ffd700;
+  }
+
+  /* QUIZ */
+  .quiz-question {
+    background: #16213e;
+    padding: 24px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    border: 1px solid #333;
+  }
+  .quiz-question p { margin-bottom: 14px; font-size: 1.1rem; }
+  .quiz-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    border: 2px solid #333;
+    padding: 12px 18px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .quiz-option:hover { border-color: #ffd700; }
+  .quiz-option.correct { background: #1b5e20; border-color: #4caf50; color: #fff; }
+  .quiz-option.wrong { background: #7f0000; border-color: #ef5350; color: #fff; }
+  .quiz-score {
+    background: #6a0032;
+    color: #ffd700;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 1.3rem;
+    margin-top: 20px;
+  }
+  .quiz-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .quiz-controls button {
+    background: #6a0032;
+    color: #ffd700;
+    border: 2px solid #ffd700;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .95rem;
+    transition: all .2s;
+  }
+  .quiz-controls button:hover { background: #ffd700; color: #6a0032; }
+
+  /* GREEK TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+  th {
+    background: #6a0032;
+    color: #ffd700;
+    padding: 10px;
+    text-align: left;
+  }
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #333;
+  }
+  tr:hover { background: #16213e; }
+  .greek-big { font-size: 1.6rem; }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: #333;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    height: 8px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #6a0032, #ffd700);
+    transition: width .3s;
+  }
+
+  /* MEMORIZE / RECITE */
+  .mem-select, .recite-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .mem-select button, .recite-select button {
+    background: #16213e;
+    color: #ffd700;
+    border: 2px solid #6a0032;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+  }
+  .mem-select button:hover, .mem-select button.active,
+  .recite-select button:hover, .recite-select button.active {
+    background: #6a0032;
+    border-color: #ffd700;
+  }
+  .mem-display {
+    background: #16213e;
+    padding: 28px;
+    border-radius: 10px;
+    line-height: 2;
+    font-size: 1.2rem;
+    min-height: 100px;
+    margin-bottom: 16px;
+  }
+  .mem-display .word {
+    display: inline;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all .3s;
+  }
+  .mem-display .word.visible { color: #e0e0e0; }
+  .mem-display .word.hidden {
+    color: transparent;
+    background: #333;
+    border-radius: 3px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .mem-display .word.revealed {
+    color: #ffd700;
+    background: rgba(255,215,0,.1);
+  }
+  .mem-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .mem-controls button, .recite-btn {
+    background: #6a0032;
+    color: #ffd700;
+    border: 2px solid #ffd700;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .95rem;
+    transition: all .2s;
+  }
+  .mem-controls button:hover, .recite-btn:hover { background: #ffd700; color: #6a0032; }
+  .mem-level {
+    color: #aaa;
+    font-size: .95rem;
+    margin-left: 8px;
+  }
+
+  /* RECITE WORDS */
+  .recite-words {
+    background: #16213e;
+    padding: 24px;
+    border-radius: 10px;
+    margin: 20px 0;
+    line-height: 2.2;
+    font-size: 1.2rem;
+    min-height: 80px;
+  }
+  .recite-words .word {
+    display: inline-block;
+    padding: 2px 4px;
+    margin: 2px;
+    border-radius: 4px;
+    color: #555;
+    transition: all .3s;
+  }
+  .recite-words .word.correct {
+    color: #4caf50;
+    background: rgba(76,175,80,.12);
+  }
+  .recite-words .word.wrong {
+    color: #ef5350;
+    background: rgba(239,83,80,.15);
+    text-decoration: line-through;
+  }
+  .recite-words .word.current {
+    color: #ffd700;
+    border-bottom: 2px solid #ffd700;
+  }
+  .recite-words .word.pending { color: #555; }
+  .recite-score {
+    margin-top: 16px;
+    font-size: 1.1rem;
+    color: #aaa;
+  }
+  .recite-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  /* GARNET FACTS */
+  .fact-category {
+    color: #ffd700;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    .flashcard-container { height: 260px; }
+    .flashcard .front, .flashcard .back { font-size: 1rem; padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">&#928;KA Study</span>
+  <button class="active" onclick="showSection('memorize')">Memorize</button>
+  <button onclick="showSection('recite')">Recite</button>
+  <button onclick="showSection('flashcards')">Flashcards</button>
+  <button onclick="showSection('quiz')">Quiz</button>
+  <button onclick="showSection('greek')">Greek</button>
+  <button onclick="showSection('garnetgold')">Garnet & Gold</button>
+</nav>
+
+<!-- ========== MEMORIZE ========== -->
+<div id="memorize" class="section active">
+  <h2>Memorize Texts</h2>
+  <p style="color:#aaa;margin-bottom:16px;">Select a text, then progressively hide more words until you know it cold. Click a hidden word to peek.</p>
+  <div class="mem-select" id="memSelect"></div>
+  <div class="mem-display" id="memDisplay"><span style="color:#666;">Select a text above to begin.</span></div>
+  <div class="mem-controls">
+    <button onclick="memHideMore()">Hide More Words</button>
+    <button onclick="memHideAll()">Hide All</button>
+    <button onclick="memShowAll()">Show All</button>
+    <button onclick="memReset()">Reset</button>
+    <span class="mem-level" id="memLevel"></span>
+  </div>
+</div>
+
+<!-- ========== RECITE ========== -->
+<div id="recite" class="section">
+  <h2>Recite Mode</h2>
+  <p style="color:#aaa;margin-bottom:16px;">Type each word from memory. <span style="color:#4caf50;">Green</span> = correct, <span style="color:#ef5350;">red</span> = wrong. Press Space or Enter after each word.</p>
+  <div class="recite-select" id="reciteSelect"></div>
+  <div class="recite-words" id="reciteWords"><span style="color:#666;">Select a text above to begin.</span></div>
+  <div style="margin:16px 0;">
+    <input type="text" id="reciteInput" placeholder="Type each word and press Space or Enter..."
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      style="width:100%;max-width:500px;padding:14px 18px;font-size:1.1rem;font-family:inherit;
+      background:#16213e;color:#ffd700;border:2px solid #6a0032;border-radius:8px;outline:none;"
+      disabled>
+  </div>
+  <div class="recite-controls">
+    <button class="recite-btn" onclick="resetRecite()">Reset</button>
+    <label style="color:#aaa;display:flex;align-items:center;gap:8px;cursor:pointer;">
+      <input type="checkbox" id="reciteHideToggle" onchange="toggleHideWords()" checked> Hide upcoming words
+    </label>
+  </div>
+  <div class="recite-score" id="reciteScore"></div>
+</div>
+
+<!-- ========== FLASHCARDS ========== -->
+<div id="flashcards" class="section">
+  <h2>Flashcards</h2>
+  <div class="deck-select" id="deckSelect"></div>
+  <div class="card-counter" id="cardCounter"></div>
+  <div class="progress-wrap"><div class="progress-bar" id="cardProgress"></div></div>
+  <div class="flashcard-container" onclick="flipCard()">
+    <div class="flashcard" id="flashcard">
+      <div class="front" id="cardFront"></div>
+      <div class="back" id="cardBack"></div>
+    </div>
+  </div>
+  <p style="text-align:center;color:#888;margin-top:6px;font-size:.85rem;">Click card to flip &bull; Arrow keys to navigate &bull; Space to flip</p>
+  <div class="card-nav">
+    <button onclick="prevCard()">&#8592; Prev</button>
+    <button onclick="shuffleCards()">Shuffle</button>
+    <button onclick="nextCard()">Next &#8594;</button>
+  </div>
+</div>
+
+<!-- ========== QUIZ ========== -->
+<div id="quiz" class="section">
+  <h2>Quiz Mode</h2>
+  <div class="quiz-controls">
+    <button onclick="startQuiz('all')">All Questions</button>
+    <button onclick="startQuiz('founding')">Founding & History</button>
+    <button onclick="startQuiz('symbols')">Symbols & Identity</button>
+    <button onclick="startQuiz('people')">Notable Pikes</button>
+    <button onclick="startQuiz('greek')">Greek Alphabet</button>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="quizProgress"></div></div>
+  <div id="quizArea"><p style="color:#aaa;">Select a category above to start.</p></div>
+</div>
+
+<!-- ========== GREEK ALPHABET ========== -->
+<div id="greek" class="section">
+  <h2>Greek Alphabet</h2>
+  <p style="margin-bottom:16px;color:#aaa;">All 24 letters. &#928;KA = Pi Kappa Alpha</p>
+  <table>
+    <thead><tr><th>#</th><th>Upper</th><th>Lower</th><th>Name</th></tr></thead>
+    <tbody id="greekTable"></tbody>
+  </table>
+</div>
+
+<!-- ========== GARNET & GOLD ========== -->
+<div id="garnetgold" class="section">
+  <h2>The Garnet & Gold</h2>
+  <p style="color:#aaa;margin-bottom:20px;">Your pledge book — everything a new member needs to know.</p>
+
+  <div class="text-block">
+    <div class="fact-category">Founding</div>
+    <div class="title">The Beginning</div>
+    &bull; Founded <strong>March 1, 1868</strong> in <strong>Room 47, West Range</strong>, University of Virginia<br>
+    &bull; Founded 3 years after the Civil War ended — by veterans of <em>both sides</em><br>
+    &bull; 6 Founders: Robertson Howard, Julian Edward Wood, James Benjamin Sclater Jr., Frederick Southgate Taylor, Littleton Waller Tazewell, William Alexander<br>
+    &bull; Room 47 still exists at UVA today<br>
+    &bull; Part of the "Virginia Circle" — only 4 fraternities founded at UVA (PIKE, ATO, KA, SigEp)
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Survival</div>
+    <div class="title">The Junior Founding (1889)</div>
+    &bull; By 1889, only <strong>4 chapters</strong> remained active — PIKE nearly died<br>
+    &bull; The "Junior Founders" saved the fraternity at the Hampden-Sydney Convention<br>
+    &bull; 4 Junior Founders: Theron Hall Rice, Howard Bell Arbuckle, Robert Adger Smythe, John Shaw Foster<br>
+    &bull; Smythe couldn't attend and sent a telegram: <em>"No holiday given us. Impossible to come. Act for us in everything."</em><br>
+    &bull; They restructured governance into what became the Supreme Council<br>
+    &bull; 25 new chapters opened in the 20 years after the revival
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Identity</div>
+    <div class="title">Symbols & Colors</div>
+    <div style="display:flex;gap:16px;margin:12px 0;">
+      <div style="background:#6a0032;width:60px;height:60px;border-radius:8px;border:2px solid #ffd700;"></div>
+      <div style="background:#ffd700;width:60px;height:60px;border-radius:8px;border:2px solid #6a0032;"></div>
+    </div>
+    &bull; <strong>Colors:</strong> Garnet & Old Gold<br>
+    &bull; <strong>Badge:</strong> Shield & Diamond<br>
+    &bull; <strong>Flower:</strong> Lily of the Valley — chosen for its modest hardiness<br>
+    &bull; <strong>Jewel:</strong> Diamond<br>
+    &bull; <strong>Tree:</strong> Oak<br>
+    &bull; <strong>Shield</strong> = "Truth should be held triumphant above all action"<br>
+    &bull; <strong>Diamond</strong> = Members' character should be "as pure and unsullied as the peerless Diamond"<br>
+    &bull; <strong>Key</strong> = Emblem of learning, symbolizes Truth<br>
+    &bull; <strong>Dagger</strong> = Power and authority, chained to the Key — education used for benefit of self and others
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Growth</div>
+    <div class="title">By the Numbers</div>
+    &bull; <strong>225+</strong> active chapters across North America<br>
+    &bull; <strong>310,000+</strong> lifetime initiates<br>
+    &bull; <strong>15,000+</strong> current undergrad members<br>
+    &bull; <strong>150+</strong> alumni associations<br>
+    &bull; Beta chapter (Davidson College, 1869) — first expansion, exactly 1 year to the day after Alpha<br>
+    &bull; Was exclusively a Southern fraternity until <strong>1909</strong> (by constitutional provision)<br>
+    &bull; Went national at the 1909 New Orleans Convention<br>
+    &bull; HQ in <strong>Memphis, Tennessee</strong> (since 1988)
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Publications & Programs</div>
+    <div class="title">Shield & Diamond</div>
+    &bull; Official publication: <strong><em>Shield and Diamond</em></strong> (quarterly magazine)<br>
+    &bull; First published December 1890 by Robert Adger Smythe as <em>The Pi Kappa Alpha Journal</em><br>
+    &bull; Name changed to <em>Shield and Diamond</em> in 1891<br>
+    &bull; One of the oldest Greek publications still in circulation<br>
+    &bull; <strong>PIKE University</strong> founded in 1948 — leadership development programs<br>
+    &bull; Pi Kappa Alpha Memorial Foundation (1948) distributes $350,000+ annually in scholarships
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Notable Alumni</div>
+    <div class="title">Famous Pikes</div>
+    <strong>Politics:</strong><br>
+    &bull; John Nance Garner — 32nd U.S. Vice President (under FDR)<br>
+    &bull; Strom Thurmond — Governor of SC &amp; U.S. Senator<br>
+    &bull; Doug Ducey — Governor of Arizona<br><br>
+    <strong>Military:</strong><br>
+    &bull; Gen. Courtney Hodges — commanded U.S. First Army in Europe, WWII<br>
+    &bull; Gen. Louis H. Wilson Jr. — 26th Commandant of the Marine Corps, Medal of Honor recipient<br>
+    &bull; Adm. James Winnefeld Jr. — 9th Vice Chairman of the Joint Chiefs<br><br>
+    <strong>Entertainment:</strong><br>
+    &bull; Jim Parsons — <em>The Big Bang Theory</em> (University of Houston)<br>
+    &bull; Jon Stewart — <em>The Daily Show</em> (College of William & Mary)<br>
+    &bull; Ted Koppel — ABC's <em>Nightline</em> (Syracuse)<br>
+    &bull; Tim McGraw — country music (UL Monroe)<br><br>
+    <strong>Sports & Business:</strong><br>
+    &bull; Bobby Bowden — legendary FSU football coach<br>
+    &bull; Scott Van Pelt — ESPN anchor<br>
+    &bull; Pat Bowlen — Denver Broncos owner<br>
+    &bull; Bill Bain — founded Bain and Company (Vanderbilt)<br>
+    &bull; Jeff Taylor — founded Monster.com (UMass)
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Military Service</div>
+    <div class="title">Pikes in Uniform</div>
+    &bull; WWI: approximately 1 in 6 PIKE members served<br>
+    &bull; WWII: <strong>15,000</strong> of the then-33,000 members served — nearly half the fraternity<br>
+    &bull; Gold Star Memorial dedicated August 1, 2008
+  </div>
+
+  <div class="text-block">
+    <div class="fact-category">Traditions</div>
+    <div class="title">Key Traditions</div>
+    &bull; <strong>Dream Girl:</strong> Each chapter selects a Dream Girl — a woman who best represents and supports PIKE<br>
+    &bull; <strong>Robert Adger Smythe Award:</strong> Given only to the top 10% of chapters — the highest chapter honor<br>
+    &bull; <strong>Founders Day:</strong> March 1 — members wear garnet and gold<br>
+    &bull; "Once a Pike, always a Pike"
+  </div>
+</div>
+
+<script>
+// ===== SHARED DATA =====
+const greekAlphabet = [
+  ["A","\u0391","\u03b1","Alpha"],["B","\u0392","\u03b2","Beta"],
+  ["\u0393","\u0393","\u03b3","Gamma"],["\u0394","\u0394","\u03b4","Delta"],
+  ["E","\u0395","\u03b5","Epsilon"],["Z","\u0396","\u03b6","Zeta"],
+  ["H","\u0397","\u03b7","Eta"],["\u0398","\u0398","\u03b8","Theta"],
+  ["I","\u0399","\u03b9","Iota"],["K","\u039a","\u03ba","Kappa"],
+  ["\u039b","\u039b","\u03bb","Lambda"],["M","\u039c","\u03bc","Mu"],
+  ["N","\u039d","\u03bd","Nu"],["\u039e","\u039e","\u03be","Xi"],
+  ["O","\u039f","\u03bf","Omicron"],["\u03a0","\u03a0","\u03c0","Pi"],
+  ["P","\u03a1","\u03c1","Rho"],["\u03a3","\u03a3","\u03c3","Sigma"],
+  ["T","\u03a4","\u03c4","Tau"],["\u03a5","\u03a5","\u03c5","Upsilon"],
+  ["\u03a6","\u03a6","\u03c6","Phi"],["X","\u03a7","\u03c7","Chi"],
+  ["\u03a8","\u03a8","\u03c8","Psi"],["\u03a9","\u03a9","\u03c9","Omega"]
+];
+const greekNames = greekAlphabet.map(g => g[3]);
+
+// Texts to memorize
+const memTexts = {
+  "Our Mission": "To develop men of integrity, intellect, and high moral character while fostering a lifelong fraternal experience.",
+  "Our Vision": "To set the standard of integrity, intellect, and achievement for its members, host institutions, and the communities in which they live.",
+  "Ode to a Pledge": "Yesterday is gone forever; Tomorrow is yet to be; The destiny of Pi Kappa Alpha Rests today with thee.",
+  "Our Creed": "We believe in the importance of virtue and commit to living the values of the Pi Kappa Alpha Fraternity. We recognize that truth is the foundation of all lasting association, and we will seek wisdom and knowledge while serving others in modesty and dignity. Recalling that Pi Kappa Alpha is a lifelong commitment, I therefore reaffirm to live my life with honor and courage seeking the inherent worth in each person; I must accept all brothers of Pi Kappa Alpha in love and friendship; and to serve my faith, my family, my community, my alma mater, and my Fraternity. Only then, by living these virtues, will we realize our fullest potential.",
+  "Preamble": "For the establishment of friendship on a firmer and more lasting basis; for the promotion of brotherly love and kind feeling; for the mutual benefit and advancement of the interests of those with whom we sympathize and deem worthy of our regard. We have resolved to form a fraternity, believing that, thus we can most successfully accomplish our object. Robertson Howard, Julian Edward Wood, James Benjamin Sclater Jr., Frederick Southgate Taylor, Littleton Waller Tazewell, William Alexander."
+};
+
+// ===== NAVIGATION =====
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// ===== GREEK TABLE =====
+const greekTbody = document.getElementById('greekTable');
+greekAlphabet.forEach(([_, upper, lower, name], i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${i+1}</td><td class="greek-big">${upper}</td><td class="greek-big">${lower}</td><td>${name}</td>`;
+  greekTbody.appendChild(tr);
+});
+
+// ===== MEMORIZE MODE =====
+let memTarget = null;
+let memWords = [];
+let memHiddenSet = new Set();
+
+const memSelectEl = document.getElementById('memSelect');
+Object.keys(memTexts).forEach(name => {
+  const btn = document.createElement('button');
+  btn.textContent = name;
+  btn.onclick = () => selectMemText(name, btn);
+  memSelectEl.appendChild(btn);
+});
+
+function selectMemText(name, btn) {
+  memTarget = name;
+  memWords = memTexts[name].split(/\s+/);
+  memHiddenSet = new Set();
+  document.querySelectorAll('#memSelect button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMemDisplay();
+}
+
+function renderMemDisplay() {
+  const el = document.getElementById('memDisplay');
+  el.innerHTML = memWords.map((word, i) => {
+    if (memHiddenSet.has(i)) {
+      return `<span class="word hidden" id="mw-${i}" onclick="peekWord(${i})">${word.replace(/./g, '\u2003')}</span>`;
+    }
+    return `<span class="word visible" id="mw-${i}">${word}</span>`;
+  }).join(' ');
+  const pct = memWords.length > 0 ? Math.round((memHiddenSet.size / memWords.length) * 100) : 0;
+  document.getElementById('memLevel').textContent = `${memHiddenSet.size}/${memWords.length} hidden (${pct}%)`;
+}
+
+function peekWord(i) {
+  const el = document.getElementById(`mw-${i}`);
+  el.textContent = memWords[i];
+  el.className = 'word revealed';
+  setTimeout(() => {
+    if (memHiddenSet.has(i)) {
+      el.textContent = memWords[i].replace(/./g, '\u2003');
+      el.className = 'word hidden';
+    }
+  }, 1500);
+}
+
+function memHideMore() {
+  if (!memTarget) return;
+  const visible = [];
+  for (let i = 0; i < memWords.length; i++) {
+    if (!memHiddenSet.has(i)) visible.push(i);
+  }
+  // Hide ~25% of remaining visible words randomly
+  const toHide = Math.max(1, Math.ceil(visible.length * 0.25));
+  for (let n = 0; n < toHide && visible.length > 0; n++) {
+    const pick = Math.floor(Math.random() * visible.length);
+    memHiddenSet.add(visible[pick]);
+    visible.splice(pick, 1);
+  }
+  renderMemDisplay();
+}
+
+function memHideAll() {
+  if (!memTarget) return;
+  for (let i = 0; i < memWords.length; i++) memHiddenSet.add(i);
+  renderMemDisplay();
+}
+
+function memShowAll() {
+  if (!memTarget) return;
+  memHiddenSet = new Set();
+  renderMemDisplay();
+}
+
+function memReset() {
+  memShowAll();
+}
+
+// ===== RECITE MODE =====
+let reciteTarget = null;
+let reciteTargetWords = [];
+let reciteWordIndex = 0;
+let reciteCorrect = 0;
+let reciteWrong = 0;
+let hideUpcoming = true;
+
+const reciteSelectEl = document.getElementById('reciteSelect');
+Object.keys(memTexts).forEach(name => {
+  const btn = document.createElement('button');
+  btn.textContent = name;
+  btn.onclick = () => selectReciteText(name, btn);
+  reciteSelectEl.appendChild(btn);
+});
+
+function normalize(w) {
+  return w.toLowerCase().replace(/[^a-z0-9']/g, '');
+}
+
+function selectReciteText(name, btn) {
+  reciteTarget = name;
+  reciteTargetWords = memTexts[name].split(/\s+/);
+  reciteWordIndex = 0;
+  reciteCorrect = 0;
+  reciteWrong = 0;
+  document.querySelectorAll('#reciteSelect button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReciteWords();
+  const input = document.getElementById('reciteInput');
+  input.disabled = false;
+  input.value = '';
+  input.focus();
+  document.getElementById('reciteScore').textContent = '';
+}
+
+function renderReciteWords() {
+  const el = document.getElementById('reciteWords');
+  hideUpcoming = document.getElementById('reciteHideToggle').checked;
+  el.innerHTML = reciteTargetWords.map((word, i) => {
+    if (i === reciteWordIndex) return `<span class="word current" id="rw-${i}">${hideUpcoming ? '___' : word}</span>`;
+    if (i > reciteWordIndex && hideUpcoming) {
+      return `<span class="word pending" id="rw-${i}" style="color:transparent;background:#333;border-radius:3px;">${word.replace(/./g, '\u2003')}</span>`;
+    }
+    return `<span class="word pending" id="rw-${i}">${word}</span>`;
+  }).join(' ');
+}
+
+function toggleHideWords() {
+  if (reciteTarget) {
+    renderReciteWords();
+    for (let i = 0; i < reciteWordIndex; i++) {
+      const el = document.getElementById(`rw-${i}`);
+      if (el && el.dataset.result) {
+        el.className = `word ${el.dataset.result}`;
+        el.style.color = '';
+        el.style.background = '';
+        el.textContent = reciteTargetWords[i];
+      }
+    }
+  }
+}
+
+const reciteInput = document.getElementById('reciteInput');
+reciteInput.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    const val = reciteInput.value.trim();
+    if (!val || reciteWordIndex >= reciteTargetWords.length) return;
+    checkReciteWord(val);
+    reciteInput.value = '';
+  }
+});
+
+function checkReciteWord(typed) {
+  if (reciteWordIndex >= reciteTargetWords.length) return;
+  const expected = normalize(reciteTargetWords[reciteWordIndex]);
+  const got = normalize(typed);
+  const wordEl = document.getElementById(`rw-${reciteWordIndex}`);
+
+  wordEl.textContent = reciteTargetWords[reciteWordIndex];
+  wordEl.style.color = '';
+  wordEl.style.background = '';
+
+  if (got === expected) {
+    wordEl.className = 'word correct';
+    wordEl.dataset.result = 'correct';
+    reciteCorrect++;
+  } else {
+    wordEl.className = 'word wrong';
+    wordEl.dataset.result = 'wrong';
+    wordEl.title = `You typed: "${typed}"`;
+    reciteWrong++;
+  }
+
+  reciteWordIndex++;
+
+  if (reciteWordIndex < reciteTargetWords.length) {
+    const nextEl = document.getElementById(`rw-${reciteWordIndex}`);
+    nextEl.className = 'word current';
+    nextEl.textContent = hideUpcoming ? '___' : reciteTargetWords[reciteWordIndex];
+    nextEl.style.color = '';
+    nextEl.style.background = '';
+  }
+
+  const total = reciteCorrect + reciteWrong;
+  const pct = Math.round((reciteCorrect / total) * 100);
+  document.getElementById('reciteScore').innerHTML =
+    `<strong>${reciteCorrect}</strong>/<strong>${total}</strong> correct (${pct}%) \u2014 ${reciteTargetWords.length - reciteWordIndex} words left`;
+
+  if (reciteWordIndex >= reciteTargetWords.length) {
+    document.getElementById('reciteInput').disabled = true;
+    const finalPct = Math.round((reciteCorrect / reciteTargetWords.length) * 100);
+    document.getElementById('reciteScore').innerHTML =
+      `Done! <strong>${reciteCorrect}</strong>/${reciteTargetWords.length} correct \u2014 <strong>${finalPct}%</strong> accuracy`;
+  }
+}
+
+function resetRecite() {
+  if (reciteTarget) {
+    reciteWordIndex = 0;
+    reciteCorrect = 0;
+    reciteWrong = 0;
+    renderReciteWords();
+    const input = document.getElementById('reciteInput');
+    input.disabled = false;
+    input.value = '';
+    input.focus();
+    document.getElementById('reciteScore').textContent = '';
+  }
+}
+
+// ===== FLASHCARDS (trivia & fun facts only) =====
+const flashcardDecks = {
+  "All": [],
+  "Founding & History": [
+    {q:"When was PIKE founded?", a:"March 1, 1868"},
+    {q:"Where was PIKE founded?", a:"Room 47, West Range, University of Virginia"},
+    {q:"How many founders?", a:"6"},
+    {q:"Name the 6 founders", a:"Robertson Howard, Julian Edward Wood, James Benjamin Sclater Jr., Frederick Southgate Taylor, Littleton Waller Tazewell, William Alexander"},
+    {q:"What war had ended 3 years before PIKE was founded?", a:"The Civil War — founders included veterans from both sides"},
+    {q:"What is the 'Virginia Circle'?", a:"The 4 fraternities founded at UVA: PIKE, ATO, KA, SigEp"},
+    {q:"What nearly killed PIKE in 1889?", a:"Only 4 chapters remained active"},
+    {q:"What is the 'Junior Founding'?", a:"The 1889 Hampden-Sydney Convention where delegates restructured and saved the fraternity"},
+    {q:"Name the 4 Junior Founders", a:"Theron Hall Rice, Howard Bell Arbuckle, Robert Adger Smythe, John Shaw Foster"},
+    {q:"What did Robert Adger Smythe telegram when he couldn't attend the 1889 convention?", a:"\"No holiday given us. Impossible to come. Act for us in everything.\""},
+    {q:"Until what year was PIKE exclusively a Southern fraternity?", a:"1909 (went national at New Orleans Convention)"},
+    {q:"What is PIKE's first expansion chapter?", a:"Beta chapter, Davidson College, March 1, 1869 — exactly 1 year after Alpha"},
+  ],
+  "Symbols & Identity": [
+    {q:"What are PIKE's colors?", a:"Garnet & Old Gold"},
+    {q:"What is PIKE's badge called?", a:"The Shield & Diamond"},
+    {q:"What is PIKE's flower?", a:"Lily of the Valley"},
+    {q:"What is PIKE's jewel?", a:"Diamond"},
+    {q:"What is PIKE's tree?", a:"Oak"},
+    {q:"What does the Shield symbolize?", a:"Truth — 'should be held triumphant above all action'"},
+    {q:"What does the Diamond symbolize?", a:"Purity of character — 'as pure and unsullied as the peerless Diamond'"},
+    {q:"What does the Key symbolize?", a:"Learning and Truth"},
+    {q:"What does the Dagger symbolize?", a:"Power & authority — chained to Key, meaning education should benefit self and others"},
+    {q:"Where is PIKE's national HQ?", a:"Memphis, Tennessee (since 1988)"},
+    {q:"What is PIKE's publication?", a:"Shield & Diamond magazine (since 1890)"},
+    {q:"Who first published Shield & Diamond?", a:"Robert Adger Smythe, December 1890"},
+    {q:"What was it originally called?", a:"The Pi Kappa Alpha Journal (changed to Shield & Diamond in 1891)"},
+    {q:"What is the Smythe Award?", a:"Given to the top 10% of PIKE chapters — highest chapter honor"},
+  ],
+  "Notable Pikes": [
+    {q:"Which U.S. Vice President was a Pike?", a:"John Nance Garner — 32nd VP under FDR"},
+    {q:"Which Big Bang Theory actor is a Pike?", a:"Jim Parsons (University of Houston)"},
+    {q:"Which Daily Show host is a Pike?", a:"Jon Stewart (College of William & Mary)"},
+    {q:"Which legendary FSU football coach is a Pike?", a:"Bobby Bowden"},
+    {q:"Which ESPN anchor is a Pike?", a:"Scott Van Pelt"},
+    {q:"Which country music star is a Pike?", a:"Tim McGraw (UL Monroe)"},
+    {q:"Which Pike was the 26th Commandant of the Marine Corps?", a:"Gen. Louis H. Wilson Jr. (also Medal of Honor recipient)"},
+    {q:"Which Pike founded Bain and Company?", a:"Bill Bain (Vanderbilt)"},
+    {q:"Which Pike founded Monster.com?", a:"Jeff Taylor (UMass)"},
+    {q:"Which Pike owned the Denver Broncos?", a:"Pat Bowlen"},
+    {q:"Which ABC News anchor is a Pike?", a:"Ted Koppel (Syracuse)"},
+    {q:"Which Pike commanded the U.S. First Army in WWII?", a:"Gen. Courtney Hodges"},
+  ],
+  "Numbers & Records": [
+    {q:"How many lifetime initiates does PIKE have?", a:"310,000+"},
+    {q:"How many active chapters?", a:"225+"},
+    {q:"How many current undergrad members?", a:"15,000+"},
+    {q:"How many PIKE members served in WWII?", a:"15,000 of 33,000 — nearly half the fraternity"},
+    {q:"What fraction of Pikes served in WWI?", a:"Approximately 1 in 6"},
+    {q:"How much does the PIKE Foundation give annually in scholarships?", a:"$350,000+"},
+    {q:"When was PIKE University founded?", a:"1948"},
+    {q:"When was the Gold Star Memorial dedicated?", a:"August 1, 2008"},
+  ],
+  "Greek Alphabet": greekNames.map((name, i) => ({
+    q: `What Greek letter is this: ${greekAlphabet[i][1]} / ${greekAlphabet[i][2]}?`,
+    a: name
+  }))
+};
+
+// Build "All" deck
+flashcardDecks["All"] = Object.keys(flashcardDecks).filter(k => k !== "All").flatMap(k => flashcardDecks[k]);
+
+let currentDeck = "All";
+let currentCards = [...flashcardDecks["All"]];
+let cardIndex = 0;
+
+function buildDeckSelect() {
+  const el = document.getElementById('deckSelect');
+  el.innerHTML = '';
+  Object.keys(flashcardDecks).forEach(name => {
+    const btn = document.createElement('button');
+    btn.textContent = `${name} (${flashcardDecks[name].length})`;
+    if (name === currentDeck) btn.classList.add('active');
+    btn.onclick = () => switchDeck(name);
+    el.appendChild(btn);
+  });
+}
+
+function switchDeck(name) {
+  currentDeck = name;
+  currentCards = [...flashcardDecks[name]];
+  cardIndex = 0;
+  buildDeckSelect();
+  renderCard();
+}
+
+function renderCard() {
+  const card = currentCards[cardIndex];
+  document.getElementById('cardFront').textContent = card.q;
+  document.getElementById('cardBack').textContent = card.a;
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('cardCounter').textContent = `${cardIndex + 1} / ${currentCards.length}`;
+  document.getElementById('cardProgress').style.width = `${((cardIndex + 1) / currentCards.length) * 100}%`;
+}
+
+function flipCard() {
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+  cardIndex = (cardIndex + 1) % currentCards.length;
+  renderCard();
+}
+function prevCard() {
+  cardIndex = (cardIndex - 1 + currentCards.length) % currentCards.length;
+  renderCard();
+}
+function shuffleCards() {
+  for (let i = currentCards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [currentCards[i], currentCards[j]] = [currentCards[j], currentCards[i]];
+  }
+  cardIndex = 0;
+  renderCard();
+}
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('flashcards').classList.contains('active')) {
+    if (e.key === 'ArrowRight') nextCard();
+    else if (e.key === 'ArrowLeft') prevCard();
+    else if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  }
+});
+
+buildDeckSelect();
+renderCard();
+
+// ===== QUIZ =====
+const quizQuestions = {
+  founding: [
+    {q:"When was Pi Kappa Alpha founded?", opts:["March 1, 1868","April 15, 1870","January 9, 1865","November 22, 1869"], ans:0},
+    {q:"Where specifically was PIKE founded?", opts:["Room 12, East Lawn, UVA","Room 47, West Range, UVA","Old Chapel, Davidson College","Main Hall, William & Mary"], ans:1},
+    {q:"How many founders did PIKE have?", opts:["4","5","6","8"], ans:2},
+    {q:"Which is NOT a PIKE founder?", opts:["Robertson Howard","Julian Edward Wood","William Alexander","Thomas Jefferson Hall"], ans:3},
+    {q:"How many chapters survived by 1889?", opts:["2","3","4","7"], ans:2},
+    {q:"What was the Junior Founding?", opts:["A second founding at UVA","The 1889 Hampden-Sydney Convention","Expansion to the North","The first Dream Girl selection"], ans:1},
+    {q:"Which Junior Founder sent a telegram?", opts:["Rice","Arbuckle","Smythe","Foster"], ans:2},
+    {q:"When did PIKE become a national fraternity?", opts:["1868","1889","1909","1920"], ans:2},
+    {q:"What is PIKE's first expansion chapter?", opts:["Gamma at William & Mary","Beta at Davidson College","Delta at Birmingham","Epsilon at Virginia Tech"], ans:1},
+    {q:"What is the 'Virginia Circle'?", opts:["UVA's oldest dorm","4 fraternities founded at UVA","PIKE's founding ceremony","The first 4 chapters"], ans:1},
+    {q:"Where is PIKE's national headquarters?", opts:["Nashville, TN","Memphis, TN","Atlanta, GA","Richmond, VA"], ans:1},
+    {q:"Founders Day is:", opts:["January 1","February 14","March 1","April 15"], ans:2},
+  ],
+  symbols: [
+    {q:"PIKE's colors are:", opts:["Scarlet & Gold","Garnet & Old Gold","Crimson & Cream","Maroon & Gold"], ans:1},
+    {q:"PIKE's flower is:", opts:["Red Rose","Lily of the Valley","White Carnation","Violet"], ans:1},
+    {q:"PIKE's jewel is:", opts:["Ruby","Emerald","Diamond","Sapphire"], ans:2},
+    {q:"PIKE's tree is:", opts:["Elm","Oak","Magnolia","Pine"], ans:1},
+    {q:"The Shield symbolizes:", opts:["Strength","Truth","Courage","Brotherhood"], ans:1},
+    {q:"The Diamond symbolizes:", opts:["Wealth","Purity of character","Eternal bonds","Brilliance"], ans:1},
+    {q:"The Key symbolizes:", opts:["Secrecy","Power","Learning and Truth","Leadership"], ans:2},
+    {q:"The Dagger is chained to the Key because:", opts:["They're both old symbols","Education should benefit self and others","Power comes from secrets","Strength protects knowledge"], ans:1},
+    {q:"Shield & Diamond magazine started in:", opts:["1868","1880","1890","1900"], ans:2},
+    {q:"Who first published Shield & Diamond?", opts:["Robertson Howard","William Alexander","Robert Adger Smythe","Theron Hall Rice"], ans:2},
+    {q:"The Smythe Award goes to:", opts:["Top 25% of chapters","Top 10% of chapters","Individual brothers","Alumni associations"], ans:1},
+    {q:"PIKE's badge is called:", opts:["The Crest","Shield & Diamond","The Garnet Pin","The Star & Crescent"], ans:1},
+  ],
+  people: [
+    {q:"Which U.S. Vice President was a Pike?", opts:["Aaron Burr","John Nance Garner","Al Gore","Dan Quayle"], ans:1},
+    {q:"Jim Parsons (Sheldon Cooper) went to:", opts:["UCLA","USC","University of Houston","UT Austin"], ans:2},
+    {q:"Jon Stewart was initiated at:", opts:["NYU","Syracuse","William & Mary","Rutgers"], ans:2},
+    {q:"Which Pike was the 26th Marine Corps Commandant?", opts:["Gen. Hodges","Gen. Wilson","Adm. Winnefeld","Gen. Bowden"], ans:1},
+    {q:"Bobby Bowden coached at:", opts:["Alabama","Georgia","Florida State","Clemson"], ans:2},
+    {q:"Jeff Taylor founded:", opts:["LinkedIn","Monster.com","Indeed","Glassdoor"], ans:1},
+    {q:"Bill Bain founded:", opts:["McKinsey","Bain and Company","Deloitte","BCG"], ans:1},
+    {q:"How many Pikes served in WWII?", opts:["5,000","10,000","15,000","20,000"], ans:2},
+    {q:"Pat Bowlen owned the:", opts:["Dallas Cowboys","Denver Broncos","Miami Dolphins","New England Patriots"], ans:1},
+    {q:"Ted Koppel anchored:", opts:["60 Minutes","Nightline","Today Show","Good Morning America"], ans:1},
+  ],
+  greek: [
+    {q:"What is the 1st letter of the Greek alphabet?", opts:["Beta","Alpha","Gamma","Delta"], ans:1},
+    {q:"What is the last letter?", opts:["Psi","Chi","Omega","Phi"], ans:2},
+    {q:"Pi is which number in the alphabet?", opts:["14th","15th","16th","17th"], ans:2},
+    {q:"Kappa is which number?", opts:["8th","9th","10th","11th"], ans:2},
+    {q:"Which letter looks like an 'X'?", opts:["Xi","Chi","Psi","Kappa"], ans:1},
+    {q:"Which letter comes right after Pi?", opts:["Omicron","Sigma","Rho","Tau"], ans:2},
+    {q:"Which letter resembles a trident?", opts:["Phi","Psi","Omega","Xi"], ans:1},
+    {q:"What is the 5th Greek letter?", opts:["Epsilon","Zeta","Delta","Eta"], ans:0},
+    {q:"Sigma is which number?", opts:["16th","18th","20th","22nd"], ans:1},
+    {q:"Lambda looks most like:", opts:["Circle","Inverted V","Square","Cross"], ans:1},
+  ]
+};
+
+let quizPool = [];
+let quizIndex = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+function startQuiz(category) {
+  let pool = [];
+  if (category === 'all') {
+    Object.values(quizQuestions).forEach(arr => pool.push(...arr));
+  } else {
+    pool = [...quizQuestions[category]];
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  quizPool = pool;
+  quizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const area = document.getElementById('quizArea');
+  const prog = document.getElementById('quizProgress');
+
+  if (quizPool.length === 0) {
+    area.innerHTML = '<p style="color:#aaa;">Select a category above to start.</p>';
+    prog.style.width = '0%';
+    return;
+  }
+
+  if (quizIndex >= quizPool.length) {
+    const pct = Math.round((quizScore / quizPool.length) * 100);
+    area.innerHTML = `<div class="quiz-score">Score: ${quizScore} / ${quizPool.length} (${pct}%)<br><br>
+      <button onclick="startQuiz('all')" style="background:#ffd700;color:#6a0032;border:none;padding:10px 24px;border-radius:6px;cursor:pointer;font-size:1rem;font-family:inherit;">Retry All</button></div>`;
+    prog.style.width = '100%';
+    return;
+  }
+
+  prog.style.width = `${((quizIndex) / quizPool.length) * 100}%`;
+  const q = quizPool[quizIndex];
+  let html = `<div class="quiz-question"><p><strong>Q${quizIndex+1}/${quizPool.length}:</strong> ${q.q}</p>`;
+  q.opts.forEach((opt, i) => {
+    html += `<button class="quiz-option" data-idx="${i}" onclick="answerQuiz(${i})">${opt}</button>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+  quizAnswered = false;
+}
+
+function answerQuiz(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = quizPool[quizIndex];
+  const btns = document.querySelectorAll('.quiz-option');
+  btns.forEach(btn => {
+    const bIdx = parseInt(btn.dataset.idx);
+    if (bIdx === q.ans) btn.classList.add('correct');
+    if (bIdx === idx && idx !== q.ans) btn.classList.add('wrong');
+  });
+  if (idx === q.ans) quizScore++;
+  setTimeout(() => { quizIndex++; renderQuiz(); }, 1200);
+}
+</script>
+
+</body>
+</html>
